@@ -77,10 +77,15 @@ resource "aws_route53_record" "mx" {
   ]
 }
 
-resource "aws_route53_record" "apple_domain_verification" {
-  zone_id = var.zone_id
-  type    = "TXT"
-  name    = var.main_zone_host
-  ttl     = 300
-  records = ["apple-domain-verification=tfiZwPN3KALWmnW6"]
+resource "aws_route53_record" "grahamgilbert_root_txt" {
+  zone_id         = var.zone_id
+  type            = "TXT"
+  name            = var.main_zone_host
+  ttl             = 300
+  allow_overwrite = true
+
+  records = [
+    "google-site-verification=xtI-ssSc28Epy9u3I0GvtWr7Ady48sOowPrDtpa-A6k",
+    "apple-domain-verification=tfiZwPN3KALWmnW6",
+  ]
 }
