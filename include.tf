@@ -2,13 +2,13 @@ provider "aws" {
   region = "us-east-1"
 }
 
-provider "google" {
-  project = var.gcp_project
-  region  = var.gcp_region
-}
+terraform {
+  required_version = "~> 1.17.0"
 
-# GCP beta provider
-provider "google-beta" {
-  project = var.gcp_project
-  region  = var.gcp_region
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "3.76.1"
+    }
+  }
 }
