@@ -8,15 +8,10 @@ resource "aws_route53_zone" "gilbertworks" {
 
 resource "aws_s3_bucket" "gilbertworks" {
   bucket        = local.gilbertworks_domain_name
-  acl           = "private"
   force_destroy = true
 
-  server_side_encryption_configuration {
-    rule {
-      apply_server_side_encryption_by_default {
-        sse_algorithm = "AES256"
-      }
-    }
+  lifecycle {
+    ignore_changes = [acl, grant, server_side_encryption_configuration]
   }
 }
 
@@ -24,16 +19,8 @@ resource "aws_s3_bucket" "gilbertworks_www_redirect" {
   bucket        = "www.${local.gilbertworks_domain_name}"
   force_destroy = true
 
-  website {
-    redirect_all_requests_to = "https://${local.gilbertworks_domain_name}"
-  }
-
-  server_side_encryption_configuration {
-    rule {
-      apply_server_side_encryption_by_default {
-        sse_algorithm = "AES256"
-      }
-    }
+  lifecycle {
+    ignore_changes = [server_side_encryption_configuration, website]
   }
 }
 
@@ -146,7 +133,7 @@ resource "aws_cloudfront_distribution" "gilbertworks" {
 
 resource "aws_cloudfront_distribution" "gilbertworks_www_redirect" {
   origin {
-    domain_name = aws_s3_bucket.gilbertworks_www_redirect.website_endpoint
+    domain_name = aws_s3_bucket_website_configuration.gilbertworks_www_redirect.website_endpoint
     origin_id   = "www.${local.gilbertworks_domain_name}"
 
     custom_origin_config {

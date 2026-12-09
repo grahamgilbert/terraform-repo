@@ -1,25 +1,10 @@
 resource "aws_s3_bucket" "www" {
-  bucket = var.bucket_name
-
-  logging {
-    target_bucket = aws_s3_bucket.log_bucket.id
-    target_prefix = "logs/"
-  }
-
-  website {
-    index_document = "index.html"
-  }
-
-  server_side_encryption_configuration {
-    rule {
-      apply_server_side_encryption_by_default {
-        sse_algorithm = "AES256"
-      }
-    }
-  }
-
-  acl           = "private"
+  bucket        = var.bucket_name
   force_destroy = true
+
+  lifecycle {
+    ignore_changes = [acl, grant, logging, server_side_encryption_configuration, website]
+  }
 }
 
 data "aws_iam_policy_document" "s3_policy" {
@@ -51,19 +36,10 @@ resource "aws_s3_bucket_policy" "www" {
 
 resource "aws_s3_bucket" "three_oh_one" {
   bucket        = var.three_oh_one_name
-  acl           = "public-read"
   force_destroy = true
 
-  website {
-    redirect_all_requests_to = "https://${var.root_domain_name}"
-  }
-
-  server_side_encryption_configuration {
-    rule {
-      apply_server_side_encryption_by_default {
-        sse_algorithm = "AES256"
-      }
-    }
+  lifecycle {
+    ignore_changes = [acl, grant, server_side_encryption_configuration, website]
   }
 }
 
@@ -89,23 +65,10 @@ POLICY
 
 resource "aws_s3_bucket" "log_bucket" {
   bucket        = "grahamgilbert-logs"
-  acl           = "log-delivery-write"
   force_destroy = true
 
-  lifecycle_rule {
-    enabled = true
-
-    expiration {
-      days = 120
-    }
-  }
-
-  server_side_encryption_configuration {
-    rule {
-      apply_server_side_encryption_by_default {
-        sse_algorithm = "AES256"
-      }
-    }
+  lifecycle {
+    ignore_changes = [acl, grant, lifecycle_rule, server_side_encryption_configuration]
   }
 }
 
