@@ -138,8 +138,9 @@ resource "aws_cloudfront_distribution" "gilbertworks" {
   }
 
   viewer_certificate {
-    acm_certificate_arn = aws_acm_certificate_validation.gilbertworks.certificate_arn
-    ssl_support_method  = "sni-only"
+    acm_certificate_arn      = aws_acm_certificate_validation.gilbertworks.certificate_arn
+    ssl_support_method       = "sni-only"
+    minimum_protocol_version = "TLSv1.2_2021"
   }
 }
 
@@ -187,8 +188,9 @@ resource "aws_cloudfront_distribution" "gilbertworks_www_redirect" {
   }
 
   viewer_certificate {
-    acm_certificate_arn = aws_acm_certificate_validation.gilbertworks.certificate_arn
-    ssl_support_method  = "sni-only"
+    acm_certificate_arn      = aws_acm_certificate_validation.gilbertworks.certificate_arn
+    ssl_support_method       = "sni-only"
+    minimum_protocol_version = "TLSv1.2_2021"
   }
 }
 
