@@ -133,12 +133,14 @@ resource "aws_cloudfront_distribution" "gilbertworks" {
 
 resource "aws_cloudfront_distribution" "gilbertworks_www_redirect" {
   origin {
-    # CloudFront requires an origin even though the function answers the request.
-    domain_name = aws_s3_bucket.gilbertworks.bucket_regional_domain_name
+    domain_name = aws_s3_bucket_website_configuration.gilbertworks_www_redirect.website_endpoint
     origin_id   = "www.${local.gilbertworks_domain_name}"
 
-    s3_origin_config {
-      origin_access_identity = aws_cloudfront_origin_access_identity.gilbertworks.cloudfront_access_identity_path
+    custom_origin_config {
+      origin_protocol_policy = "http-only"
+      http_port              = "80"
+      https_port             = "443"
+      origin_ssl_protocols   = ["TLSv1"]
     }
   }
 
@@ -161,11 +163,6 @@ resource "aws_cloudfront_distribution" "gilbertworks_www_redirect" {
       cookies {
         forward = "none"
       }
-    }
-
-    function_association {
-      event_type   = "viewer-request"
-      function_arn = aws_cloudfront_function.site["gilbertworks-redirect"].arn
     }
   }
 

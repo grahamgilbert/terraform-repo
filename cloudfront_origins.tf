@@ -23,26 +23,6 @@ resource "aws_s3_bucket_ownership_controls" "graham_at" {
   }
 }
 
-# Ignore public ACLs while the site publish workflows still send public-read.
-resource "aws_s3_bucket_public_access_block" "www" {
-  bucket = aws_s3_bucket.www.id
-
-  ignore_public_acls      = true
-  block_public_policy     = true
-  restrict_public_buckets = true
-}
-
-resource "aws_s3_bucket_public_access_block" "graham_at" {
-  provider = aws.us_west_2
-  bucket   = aws_s3_bucket.graham_at.id
-
-  ignore_public_acls      = true
-  block_public_policy     = true
-  restrict_public_buckets = true
-
-  depends_on = [aws_s3_bucket_policy.graham_at]
-}
-
 resource "aws_cloudfront_function" "site" {
   for_each = toset(["directory-request", "directory-response", "gilbertworks-redirect"])
 

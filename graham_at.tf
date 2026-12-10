@@ -44,6 +44,18 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "graham_at" {
 }
 
 data "aws_iam_policy_document" "graham_at_origin" {
+  # CloudFront uses the S3 website endpoint, which serves objects anonymously.
+  statement {
+    sid       = "AddPerm"
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.graham_at.arn}/*"]
+
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+  }
+
   statement {
     sid       = "AllowSignedCloudFrontRead"
     actions   = ["s3:GetObject"]
@@ -118,7 +130,7 @@ resource "aws_s3_bucket_acl" "graham_at" {
 
 locals {
   graham_at_domain    = "graham.at"
-  graham_at_origin_id = "S3-grahamat"
+  graham_at_origin_id = "S3-Website-${aws_s3_bucket_website_configuration.graham_at.website_endpoint}"
   graham_at_validation = one([
     for option in aws_acm_certificate.graham_at.domain_validation_options : option
     if option.domain_name == local.graham_at_domain
@@ -142,9 +154,15 @@ resource "aws_cloudfront_distribution" "graham_at" {
   http_version    = "http2"
 
   origin {
-    domain_name              = aws_s3_bucket.graham_at.bucket_regional_domain_name
-    origin_id                = local.graham_at_origin_id
-    origin_access_control_id = aws_cloudfront_origin_access_control.site_content.id
+    domain_name = aws_s3_bucket_website_configuration.graham_at.website_endpoint
+    origin_id   = local.graham_at_origin_id
+
+    custom_origin_config {
+      http_port              = 80
+      https_port             = 443
+      origin_protocol_policy = "http-only"
+      origin_ssl_protocols   = ["TLSv1", "TLSv1.1", "TLSv1.2"]
+    }
   }
 
   default_cache_behavior {
@@ -162,16 +180,6 @@ resource "aws_cloudfront_distribution" "graham_at" {
       cookies {
         forward = "none"
       }
-    }
-
-    function_association {
-      event_type   = "viewer-request"
-      function_arn = aws_cloudfront_function.site["directory-request"].arn
-    }
-
-    function_association {
-      event_type   = "viewer-response"
-      function_arn = aws_cloudfront_function.site["directory-response"].arn
     }
   }
 
