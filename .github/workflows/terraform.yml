@@ -37,5 +37,8 @@ jobs:
       - name: Terraform validate
         run: terraform validate -no-color
 
+      - name: Check CloudFront routing
+        run: node --test cloudfront_functions/site.test.cjs
+
       # HCP Terraform owns speculative plans and applies through its VCS integration.
       # Local validation needs no cloud credentials or workspace token.

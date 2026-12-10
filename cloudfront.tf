@@ -2,15 +2,9 @@ resource "aws_cloudfront_distribution" "www_distribution" {
 
 
   origin {
-    domain_name = aws_s3_bucket_website_configuration.www.website_endpoint
-    origin_id   = var.root_domain_name
-
-    custom_origin_config {
-      origin_protocol_policy = "http-only"
-      http_port              = "80"
-      https_port             = "443"
-      origin_ssl_protocols   = ["TLSv1"]
-    }
+    domain_name              = aws_s3_bucket.www.bucket_regional_domain_name
+    origin_id                = var.root_domain_name
+    origin_access_control_id = aws_cloudfront_origin_access_control.site_content.id
   }
 
   enabled             = true
@@ -37,6 +31,16 @@ resource "aws_cloudfront_distribution" "www_distribution" {
       cookies {
         forward = "none"
       }
+    }
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.site["directory-request"].arn
+    }
+
+    function_association {
+      event_type   = "viewer-response"
+      function_arn = aws_cloudfront_function.site["directory-response"].arn
     }
   }
 
