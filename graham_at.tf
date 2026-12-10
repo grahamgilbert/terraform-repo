@@ -44,18 +44,6 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "graham_at" {
 }
 
 data "aws_iam_policy_document" "graham_at_origin" {
-  # CloudFront uses the S3 website endpoint, which serves objects anonymously.
-  statement {
-    sid       = "AddPerm"
-    actions   = ["s3:GetObject"]
-    resources = ["${aws_s3_bucket.graham_at.arn}/*"]
-
-    principals {
-      type        = "*"
-      identifiers = ["*"]
-    }
-  }
-
   statement {
     sid       = "AllowSignedCloudFrontRead"
     actions   = ["s3:GetObject"]
