@@ -43,21 +43,59 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "graham_at" {
   }
 }
 
+data "aws_iam_policy_document" "graham_at_origin" {
+  # CloudFront uses the S3 website endpoint, which serves objects anonymously.
+  statement {
+    sid       = "AddPerm"
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.graham_at.arn}/*"]
+
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+  }
+
+  statement {
+    sid       = "AllowSignedCloudFrontRead"
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.graham_at.arn}/*"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["cloudfront.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceArn"
+      values   = [aws_cloudfront_distribution.graham_at.arn]
+    }
+  }
+
+  # With ListBucket, S3 returns 404 for missing short links instead of 403.
+  statement {
+    sid       = "AllowSignedCloudFrontMissingObjectCheck"
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.graham_at.arn]
+
+    principals {
+      type        = "Service"
+      identifiers = ["cloudfront.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceArn"
+      values   = [aws_cloudfront_distribution.graham_at.arn]
+    }
+  }
+}
+
 resource "aws_s3_bucket_policy" "graham_at" {
   provider = aws.us_west_2
   bucket   = aws_s3_bucket.graham_at.id
-
-  # CloudFront uses the S3 website endpoint, which serves objects anonymously.
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Sid       = "AddPerm"
-      Effect    = "Allow"
-      Principal = "*"
-      Action    = "s3:GetObject"
-      Resource  = "${aws_s3_bucket.graham_at.arn}/*"
-    }]
-  })
+  policy   = data.aws_iam_policy_document.graham_at_origin.json
 }
 
 resource "aws_s3_bucket_acl" "graham_at" {

@@ -9,6 +9,23 @@ resource "aws_s3_bucket" "www" {
 
 data "aws_iam_policy_document" "s3_policy" {
   statement {
+    sid       = "AllowSignedCloudFrontRead"
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.www.arn}/*"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["cloudfront.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceArn"
+      values   = [aws_cloudfront_distribution.www_distribution.arn]
+    }
+  }
+
+  statement {
     actions   = ["s3:GetObject"]
     resources = ["${aws_s3_bucket.www.arn}/*"]
 
